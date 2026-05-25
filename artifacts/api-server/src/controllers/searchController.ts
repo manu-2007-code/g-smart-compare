@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { searchProducts } from "../services/productService";
+import { searchWithSerpApi } from "../services/serpApiService";
 
 export async function search(req: Request, res: Response): Promise<void> {
   const q = req.query["q"] as string | undefined;
@@ -14,11 +14,14 @@ export async function search(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const results = await searchProducts(q);
+  const results = await searchWithSerpApi(q.trim());
 
   res.json({
-    query: q,
+    query: q.trim(),
     data: results,
     total: results.length,
+    source: results.length > 0 && results[0]?.createdAt
+      ? (process.env["SERP_API_KEY"] ? "serpapi" : "local")
+      : "local",
   });
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { Search as SearchIcon, Star, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -77,8 +77,9 @@ function ResultCard({ product, query }: {
 }
 
 export function Search() {
-  const [location, navigate] = useLocation();
-  const params = new URLSearchParams(location.split("?")[1] ?? "");
+  const [, navigate] = useLocation();
+  const searchString = useSearch();
+  const params = new URLSearchParams(searchString);
   const initialQ = params.get("q") ?? "";
 
   const [inputQuery, setInputQuery] = useState(initialQ);
