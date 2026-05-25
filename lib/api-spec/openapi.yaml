@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: G Smart Compare API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: products
+    description: Product operations
+  - name: search
+    description: Search operations
+  - name: trending
+    description: Trending products
 paths:
   /healthz:
     get:
@@ -24,6 +30,106 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List all products
+      description: Returns all products with optional filtering
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+          description: Filter by category
+        - in: query
+          name: brand
+          schema:
+            type: string
+          description: Filter by brand
+        - in: query
+          name: inStock
+          schema:
+            type: string
+            enum: ["true", "false"]
+          description: Filter by in-stock availability
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get product by ID
+      description: Returns a single product with price comparison summary
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Product ID
+      responses:
+        "200":
+          description: Product detail with price summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetailResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /search:
+    get:
+      operationId: searchProducts
+      tags: [search]
+      summary: Search products
+      description: Full-text search across products by name, brand, category, and tags
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+          description: Search query string
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /trending:
+    get:
+      operationId: getTrending
+      tags: [trending]
+      summary: Get trending products
+      description: Returns trending products sorted by view count
+      responses:
+        "200":
+          description: Trending products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductListResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +140,140 @@ components:
       required:
         - status
 
+    PriceEntry:
+      type: object
+      properties:
+        store:
+          type: string
+        price:
+          type: number
+        url:
+          type: string
+        inStock:
+          type: boolean
+      required:
+        - store
+        - price
+        - url
+        - inStock
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        brand:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        prices:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceEntry"
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+        specs:
+          type: object
+          additionalProperties:
+            type: string
+        trending:
+          type: boolean
+        viewCount:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - brand
+        - category
+        - description
+        - imageUrl
+        - prices
+        - rating
+        - reviewCount
+        - specs
+        - trending
+        - viewCount
+        - tags
+        - createdAt
+
+    PriceSummary:
+      type: object
+      properties:
+        lowestPrice:
+          type: number
+        highestPrice:
+          type: number
+        savings:
+          type: number
+        inStockStores:
+          type: integer
+        totalStores:
+          type: integer
+      required:
+        - lowestPrice
+        - highestPrice
+        - savings
+        - inStockStores
+        - totalStores
+
+    ProductListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        total:
+          type: integer
+      required:
+        - data
+        - total
+
+    ProductDetailResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/Product"
+        summary:
+          $ref: "#/components/schemas/PriceSummary"
+      required:
+        - data
+        - summary
+
+    SearchResponse:
+      type: object
+      properties:
+        query:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        total:
+          type: integer
+      required:
+        - query
+        - data
+        - total
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
